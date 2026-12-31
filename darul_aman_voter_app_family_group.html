@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>দারুল আমান ভোটার ব্যবস্থাপনা</title>
+<style>
+:root{--green:#146c43;--dark:#104d32;--bg:#f2f6f3;--line:#dbe5de;--ink:#17231c;--red:#a52b2b;--gold:#fff5d9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",Arial,sans-serif}
+header{background:linear-gradient(120deg,var(--dark),var(--green));color:white;padding:18px 14px}header h1{font-size:21px;margin:0 0 4px}header p{margin:0;font-size:13px}
+main{max-width:1150px;margin:16px auto;padding:0 12px}.hidden{display:none!important}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:14px;margin:0 0 14px;box-shadow:0 2px 8px #1231}
+.panel h2{font-size:17px;margin:0 0 12px}.notice{background:var(--gold);border:1px solid #ead89b;padding:10px;border-radius:9px;font-size:13px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}.stat{background:white;border:1px solid var(--line);border-radius:11px;padding:12px}.stat b{display:block;color:var(--green);font-size:24px}.stat span{font-size:12px;color:#526157}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}button,.filebtn{border:0;border-radius:8px;padding:10px 13px;background:var(--green);color:white;font:inherit;cursor:pointer}.secondary{background:#e8efea;color:#174b31}.danger{background:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}label{display:block;font-size:13px;font-weight:600}input,select,textarea{width:100%;margin-top:5px;padding:10px;border:1px solid #cbd7cf;border-radius:8px;font:inherit;background:white;min-width:0}textarea{min-height:75px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:820px;font-size:13px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eef4ef;white-space:nowrap}
+.muted{color:#607066;font-size:12px}.dangerText{color:#a52b2b}.ok{color:#146c43}.login{max-width:430px;margin:35px auto}.login input{margin-bottom:10px}
+.photo{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.wardbox{padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.grouphead td{background:#e8f2eb;font-weight:700;color:#104d32;border-top:2px solid #b9d2c1}
+@media(max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{grid-template-columns:1fr 1fr}}
+@media(max-width:430px){.grid{grid-template-columns:1fr}.panel{padding:11px}header h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header><h1>দারুল আমান ভোটার ব্যবস্থাপনা</h1><p>নির্বাচন ২০২৬ · কেন্দ্রীয় অনলাইন ডাটাবেজ</p></header>
+<main>
+<section id="loginPanel" class="panel login">
+<h2>অ্যাডমিন / ব্যবহারকারী লগইন</h2>
+<label>ইমেইল<input id="loginEmail" type="email" autocomplete="username" placeholder="আপনার ইমেইল"></label>
+<label>পাসওয়ার্ড<input id="loginPassword" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড"></label>
+<div class="actions"><button id="loginBtn">লগইন করুন</button></div><p id="loginMsg" class="muted"></p>
+</section>
+<section id="app" class="hidden">
+<div id="notice" class="notice hidden"></div>
+<div class="stats">
+<div class="stat"><b id="totalCount">০</b><span>মোট ভোটার</span></div>
+<div class="stat"><b id="maleCount">০</b><span>পুরুষ</span></div>
+<div class="stat"><b id="femaleCount">০</b><span>মহিলা</span></div>
+<div class="stat"><b id="wardCount">৯</b><span>ওয়ার্ড</span></div>
+</div>
+<nav>
+<button data-tab="entry">ভোটার যোগ</button><button class="secondary" data-tab="list">ভোটার তালিকা</button>
+<button class="secondary" data-tab="sms">SMS ব্যবস্থাপনা</button><button class="secondary adminOnly" data-tab="admin">অ্যাডমিন নিয়ন্ত্রণ</button>
+<button class="danger" id="logoutBtn">লগআউট</button>
+</nav>
+<section id="entryTab" class="panel">
+<h2 id="formTitle">নতুন ভোটার যোগ</h2>
+<form id="voterForm">
+<div class="grid">
+<label>ওয়ার্ড নম্বর *<select id="ward" required><option value="">ওয়ার্ড নির্বাচন</option></select></label>
+<label>বাড়ি / বংশের নাম<input id="family" placeholder="যেমন: মোল্লা বাড়ি / শেখ বংশ"></label>
+<label>হোল্ডিং নম্বর *<input id="holding" required></label>
+<label>ভোটার নম্বর *<input id="voterNo" required></label>
+<label>ক্রমিক নম্বর *<input id="serial" required></label>
+<label>ভোটারের নাম *<input id="name" required></label>
+<label>পিতা/স্বামীর নাম<input id="guardian"></label>
+<label>লিঙ্গ *<select id="gender" required><option value="">নির্বাচন</option><option value="পুরুষ">পুরুষ</option><option value="মহিলা">মহিলা</option></select></label>
+<label>মোবাইল নম্বর<input id="phone" inputmode="tel"></label>
+<label>জাতীয় পরিচয়পত্র নম্বর (NID)<input id="nid" inputmode="numeric"></label>
+<label>ভোটারের ছবি<input id="photoFile" type="file" accept="image/*" capture="environment"></label>
+</div>
+<div id="photoPreviewWrap" class="hidden" style="margin-top:10px"><img id="photoPreview" class="photo" alt="ভোটারের ছবি"><button type="button" id="removePhoto" class="secondary">ছবি বাদ দিন</button></div>
+<label style="margin-top:10px">মন্তব্য<textarea id="comments"></textarea></label>
+<div class="notice" style="margin-top:10px">একই ওয়ার্ড ও হোল্ডিং নম্বরে একাধিক ভোটার আলাদা রেকর্ড হিসেবে যোগ হবে। বাড়ি/বংশের নাম দিলে তালিকায় একই বাড়ির সব হোল্ডিং ও ভোটার একসঙ্গে দেখা যাবে।</div>
+<div class="actions"><button type="submit" id="saveBtn">সংরক্ষণ করুন</button><button type="button" class="secondary" id="clearBtn">ফরম খালি করুন</button></div>
+<p id="formMsg" class="muted"></p>
+</form>
+</section>
+<section id="listTab" class="panel hidden">
+<h2>ভোটার তালিকা — ওয়ার্ড → বাড়ি/বংশ → হোল্ডিং → ভোটার</h2>
+<div class="toolbar">
+<input id="search" placeholder="নাম, বাড়ি/বংশ, পিতা/স্বামী, ভোটার নং, মোবাইল, NID বা হোল্ডিং দিয়ে সার্চ">
+<select id="wardFilter"><option value="">সব ওয়ার্ড</option></select>
+<select id="genderFilter"><option value="">সব লিঙ্গ</option><option value="পুরুষ">পুরুষ</option><option value="মহিলা">মহিলা</option></select>
+</div>
+<div id="wardStats" class="muted" style="margin-bottom:10px"></div>
+<div id="familyStats" class="notice"></div>
+<div class="actions" style="margin:0 0 10px"><button id="exportBtn" class="secondary">CSV ডাউনলোড</button><label class="filebtn secondary">CSV আমদানি<input id="importFile" type="file" accept=".csv,text/csv" hidden></label></div>
+<div class="tablewrap"><table><thead><tr><th>ছবি</th><th>ওয়ার্ড</th><th>বাড়ি / বংশ</th><th>হোল্ডিং</th><th>ক্রমিক</th><th>নাম ও পরিচয়</th><th>ভোটার নং</th><th>মোবাইল</th><th>লিঙ্গ</th><th>কাজ</th></tr></thead><tbody id="voterRows"></tbody></table></div>
+<p id="listMsg" class="muted"></p>
+</section>
+<section id="smsTab" class="panel hidden">
+<h2>SMS ব্যবস্থাপনা</h2><p class="muted">এটি ফোনের SMS অ্যাপ খুলবে। একাধিক প্রাপকের সমর্থন ফোনভেদে আলাদা। স্বয়ংক্রিয়/বাল্ক SMS পাঠাতে অনুমোদিত SMS গেটওয়ে প্রয়োজন।</p>
+<div class="grid">
+<label>প্রাপক<select id="smsTarget"><option value="all">সব ভোটার</option><option value="ward">একটি ওয়ার্ড</option><option value="one">একজন ভোটার</option></select></label>
+<label id="smsWardWrap" class="hidden">ওয়ার্ড<select id="smsWard"></select></label>
+<label id="smsVoterWrap" class="hidden">ভোটার<select id="smsVoter"></select></label>
+</div>
+<label style="margin-top:10px">SMS বার্তা<textarea id="smsMessage" placeholder="আপনার বার্তা লিখুন"></textarea></label>
+<div class="actions"><button id="smsOpen">SMS অ্যাপ খুলুন</button></div><p id="smsMsg" class="muted"></p>
+</section>
+<section id="adminTab" class="panel hidden adminOnly">
+<h2>অ্যাডমিন নিয়ন্ত্রণ</h2><div class="notice">শুধু অ্যাডমিন এই অংশ ব্যবহার করতে পারবেন। দায়িত্বপ্রাপ্ত সক্রিয় ব্যবহারকারী ভোটার যোগ, দেখা ও সংশোধন করতে পারবেন।</div>
+<h3 style="font-size:15px">নতুন ব্যবহারকারী তৈরি</h3>
+<div class="grid"><label>ব্যবহারকারীর নাম<input id="newUserName" placeholder="নাম"></label><label>ইমেইল<input id="newUserEmail" type="email" placeholder="user@example.com"></label><label>অস্থায়ী পাসওয়ার্ড<input id="newUserPassword" type="password" minlength="6" placeholder="কমপক্ষে ৬ অক্ষর"></label></div>
+<div class="actions"><button id="createUserBtn">ব্যবহারকারী তৈরি করুন</button></div><p id="userMsg" class="muted"></p>
+<h3 style="font-size:15px;margin-top:20px">ব্যবহারকারী নিয়ন্ত্রণ</h3><div class="tablewrap"><table><thead><tr><th>নাম</th><th>ইমেইল</th><th>ভূমিকা</th><th>অবস্থা</th><th>কাজ</th></tr></thead><tbody id="userRows"></tbody></table></div>
+<h3 style="font-size:15px;margin-top:20px">ওয়ার্ড লক / চালু</h3><div id="wardControls" class="grid"></div>
+<h3 style="font-size:15px;margin-top:20px">অ্যাপ চালু / বিরতি</h3><p id="pauseStatus" class="muted"></p><div class="actions"><button id="pauseBtn" class="danger">অ্যাপ বিরতি দিন</button><button id="resumeBtn" class="secondary">অ্যাপ চালু করুন</button></div>
+</section>
+</section>
+</main>
+<script type="module">
+import {initializeApp,deleteApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,createUserWithEmailAndPassword} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs,addDoc,updateDoc,deleteDoc,setDoc,serverTimestamp,query,where} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {getStorage,ref,uploadBytes,getDownloadURL,deleteObject} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
+const firebaseConfig={apiKey:"AIzaSyDTGUcO_psdyCjgCW5whLLw-GCJp2qoxPI",authDomain:"darul-aman-voter-2026.firebaseapp.com",projectId:"darul-aman-voter-2026",storageBucket:"darul-aman-voter-2026.firebasestorage.app",messagingSenderId:"359809995918",appId:"1:359809995918:web:99189bf1c847743db265df",measurementId:"G-PQKL6N5B4E"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app);
+const $=id=>document.getElementById(id),bn=n=>Number(n||0).toLocaleString('bn-BD');
+let currentUser=null,isAdmin=false,voters=[],users=[],editingId=null,appPaused=false,wardStates={},editingPhotoUrl='',selectedPhoto=null;
+const wards=Array.from({length:9},(_,i)=>String(i+1));
+function fillWardSelect(id,first){const el=$(id);el.innerHTML=(first?'<option value="">'+first+'</option>':'')+wards.map(w=>`<option value="${w}">${bn(w)}</option>`).join('')}
+fillWardSelect('ward','ওয়ার্ড নির্বাচন');fillWardSelect('wardFilter','সব ওয়ার্ড');fillWardSelect('smsWard','ওয়ার্ড নির্বাচন');
+function msg(id,t,cls='muted'){const el=$(id);el.textContent=t;el.className=cls}
+function showTab(tab){if(tab==='admin'&&!isAdmin)tab='entry';['entry','list','sms','admin'].forEach(x=>$(x+'Tab').classList.toggle('hidden',x!==tab));document.querySelectorAll('nav button[data-tab]').forEach(b=>b.className=b.dataset.tab===tab?'':'secondary')}
+document.querySelectorAll('nav button[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function canUseWard(w){return wardStates[String(w)]!=='hidden'}
+function visibleVoters(){return isAdmin?voters:voters.filter(v=>canUseWard(v.ward))}
+function refreshStats(){const a=visibleVoters();$('totalCount').textContent=bn(a.length);$('maleCount').textContent=bn(a.filter(v=>v.gender==='পুরুষ').length);$('femaleCount').textContent=bn(a.filter(v=>v.gender==='মহিলা').length)}
+function nextSerial(w){const n=voters.filter(v=>String(v.ward)===String(w)).map(v=>parseInt(v.serial,10)).filter(Number.isFinite);return n.length?Math.max(...n)+1:1}
+$('ward').onchange=()=>{if(!$('serial').value||!editingId)$('serial').value=$('ward').value?String(nextSerial($('ward').value)):'';checkHolding()};
+$('holding').onblur=checkHolding;
+function checkHolding(){const h=$('holding').value.trim(),w=$('ward').value;if(h&&w){const a=voters.filter(v=>String(v.ward)===w&&String(v.holding)===h&&v.id!==editingId);if(a.length)msg('formMsg',`এই ওয়ার্ডের ${h} নম্বর হোল্ডিংয়ে ${bn(a.length)} জন ভোটার আছেন। নতুন রেকর্ড যোগ করা যাবে।`)}}
+function resetPhoto(){selectedPhoto=null;editingPhotoUrl='';$('photoFile').value='';$('photoPreviewWrap').classList.add('hidden');$('photoPreview').src=''}
+function clearForm(){editingId=null;$('voterForm').reset();resetPhoto();$('formTitle').textContent='নতুন ভোটার যোগ';$('saveBtn').textContent='সংরক্ষণ করুন';msg('formMsg','')}
+$('clearBtn').onclick=clearForm;$('removePhoto').onclick=resetPhoto;
+$('photoFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){msg('formMsg','শুধু ছবির ফাইল নির্বাচন করুন।','dangerText');return}if(f.size>5*1024*1024){msg('formMsg','ছবির আকার ৫ MB-এর কম হতে হবে।','dangerText');e.target.value='';return}selectedPhoto=f;$('photoPreview').src=URL.createObjectURL(f);$('photoPreviewWrap').classList.remove('hidden')};
+async function loadData(){
+ const [us,ss,ws]=await Promise.all([isAdmin?getDocs(collection(db,'users')):Promise.resolve(null),getDoc(doc(db,'appSettings','main')),getDocs(collection(db,'wardSettings'))]);
+ wardStates={};ws.forEach(d=>wardStates[d.id]=d.data().state||'visible');
+ if(isAdmin){const vs=await getDocs(collection(db,'voters'));voters=vs.docs.map(d=>({id:d.id,...d.data()}))}
+ else{const parts=await Promise.all(wards.filter(w=>wardStates[w]!=='hidden').map(w=>getDocs(query(collection(db,'voters'),where('ward','==',w)))));voters=parts.flatMap(s=>s.docs.map(d=>({id:d.id,...d.data()})))}
+ if(isAdmin)users=us.docs.map(d=>({id:d.id,...d.data()}));
+ appPaused=ss.exists()&&ss.data().paused===true;renderAll();
+}
+function renderAll(){refreshStats();renderList();renderSmsOptions();if(isAdmin)renderAdmin()}
+function norm(s){return String(s||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('bn-BD')}
+function renderList(){
+ const q=$('search').value.trim().toLowerCase(),w=$('wardFilter').value,g=$('genderFilter').value;
+ const arr=visibleVoters().filter(v=>(!w||String(v.ward)===w)&&(!g||v.gender===g)&&(!q||[v.name,v.family,v.guardian,v.voterNo,v.phone,v.nid,v.holding,v.serial].some(x=>String(x||'').toLowerCase().includes(q)))).sort((a,b)=>Number(a.ward)-Number(b.ward)||norm(a.family).localeCompare(norm(b.family),'bn')||String(a.holding).localeCompare(String(b.holding),'bn',{numeric:true})||Number(a.serial)-Number(b.serial));
+ const groups=new Map();
+ arr.forEach(v=>{const family=v.family?.trim()||'বাড়ি/বংশের নাম দেওয়া হয়নি';const key=`${v.ward}|||${family}|||${v.holding}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(v)});
+ let rows='',lastWard='',lastFamily='',lastHolding='';
+ for(const [key,items] of groups){const v=items[0],family=v.family?.trim()||'বাড়ি/বংশের নাম দেওয়া হয়নি';if(String(v.ward)!==lastWard||family!==lastFamily){rows+=`<tr class="grouphead"><td colspan="10">ওয়ার্ড ${esc(v.ward)} · বাড়ি/বংশ: ${esc(family)}</td></tr>`;lastWard=String(v.ward);lastFamily=family;lastHolding=''}if(String(v.holding)!==lastHolding){rows+=`<tr class="grouphead"><td colspan="10">হোল্ডিং নম্বর: ${esc(v.holding)} · এই হোল্ডিংয়ে ${bn(items.length)} জন</td></tr>`;lastHolding=String(v.holding)}rows+=items.map(x=>`<tr><td>${x.photoUrl?`<img class="photo" src="${esc(x.photoUrl)}" alt="ছবি">`:'—'}</td><td>${esc(x.ward)}</td><td>${esc(x.family||'—')}</td><td>${esc(x.holding)}</td><td>${esc(x.serial)}</td><td><b>${esc(x.name)}</b><br><span class="muted">${esc(x.guardian||'')}</span></td><td>${esc(x.voterNo)}</td><td>${esc(x.phone)}</td><td>${esc(x.gender)}</td><td><button class="secondary" onclick="editVoter('${esc(x.id)}')">সংশোধন</button> <button class="danger" onclick="removeVoter('${esc(x.id)}')">মুছুন</button></td></tr>`).join('')}
+ $('voterRows').innerHTML=rows||'<tr><td colspan="10">কোনো ভোটার পাওয়া যায়নি</td></tr>';
+ $('wardStats').textContent=wards.map(x=>{const a=visibleVoters().filter(v=>String(v.ward)===x);return `ওয়ার্ড ${bn(x)}: ${bn(a.length)} জন (পুরুষ ${bn(a.filter(v=>v.gender==='পুরুষ').length)}, মহিলা ${bn(a.filter(v=>v.gender==='মহিলা').length)})`}).join(' · ');
+ const fam=new Map();visibleVoters().forEach(v=>{const k=`${v.ward}|${v.family?.trim()||'নামহীন'}`;fam.set(k,(fam.get(k)||0)+1)});$('familyStats').textContent=`বাড়ি/বংশের গ্রুপ: ${bn(fam.size)}টি · তালিকায় থাকা ভোটার: ${bn(arr.length)} জন। একই বাড়ির অধীনে একাধিক হোল্ডিং থাকলে একসঙ্গে সাজানো হয়েছে।`;
+}
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.editVoter=id=>{const v=voters.find(x=>x.id===id);if(!v)return;if(!canUseWard(v.ward))return alert('এই ওয়ার্ডটি অ্যাডমিন লক করেছেন।');editingId=id;['ward','family','holding','voterNo','serial','name','guardian','gender','phone','nid','comments'].forEach(k=>$(k).value=v[k]??'');editingPhotoUrl=v.photoUrl||'';selectedPhoto=null;if(editingPhotoUrl){$('photoPreview').src=editingPhotoUrl;$('photoPreviewWrap').classList.remove('hidden')}else $('photoPreviewWrap').classList.add('hidden');$('formTitle').textContent='ভোটার তথ্য সংশোধন';$('saveBtn').textContent='পরিবর্তন সংরক্ষণ';showTab('entry');window.scrollTo({top:0,behavior:'smooth'})};
+window.removeVoter=async id=>{const v=voters.find(x=>x.id===id);if(!v)return;if(!isAdmin)return alert('শুধু অ্যাডমিন ভোটার মুছতে পারবেন।');if(!confirm('এই ভোটারের তথ্য স্থায়ীভাবে মুছে ফেলবেন?'))return;try{await deleteDoc(doc(db,'voters',id));if(v.photoPath){try{await deleteObject(ref(storage,v.photoPath))}catch(_){}}await loadData()}catch(e){alert('মুছতে সমস্যা: '+e.message)}};
+$('voterForm').onsubmit=async e=>{
+ e.preventDefault();const btn=$('saveBtn');btn.disabled=true;
+ const data={ward:$('ward').value,family:$('family').value.trim(),holding:$('holding').value.trim(),voterNo:$('voterNo').value.trim(),serial:$('serial').value.trim(),name:$('name').value.trim(),guardian:$('guardian').value.trim(),gender:$('gender').value,phone:$('phone').value.trim(),nid:$('nid').value.trim(),comments:$('comments').value.trim(),updatedAt:serverTimestamp()};
+ if(!data.ward||!data.holding||!data.voterNo||!data.serial||!data.name||!data.gender){btn.disabled=false;return msg('formMsg','তারকাচিহ্নিত ঘর পূরণ করুন।','dangerText')}
+ if(!canUseWard(data.ward)){btn.disabled=false;return msg('formMsg','এই ওয়ার্ডটি অ্যাডমিন লক করেছেন।','dangerText')}
+ if(!editingId&&data.guardian){const duplicate=voters.find(v=>String(v.ward)===String(data.ward)&&norm(v.name)===norm(data.name)&&norm(v.guardian)===norm(data.guardian));if(duplicate){btn.disabled=false;return msg('formMsg',`সতর্কতা: একই ওয়ার্ডে একই নাম ও পিতা/স্বামীর নামের রেকর্ড আগে আছে। হোল্ডিং ${duplicate.holding||'উল্লেখ নেই'}, ভোটার নম্বর ${duplicate.voterNo||'উল্লেখ নেই'}।`,'dangerText')}}
+ try{
+  if(selectedPhoto){const path=`voterPhotos/${currentUser.uid}/${Date.now()}-${selectedPhoto.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`,r=ref(storage,path);await uploadBytes(r,selectedPhoto);data.photoUrl=await getDownloadURL(r);data.photoPath=path}
+  else if(editingPhotoUrl){data.photoUrl=editingPhotoUrl;const old=voters.find(v=>v.id===editingId);if(old?.photoPath)data.photoPath=old.photoPath}
+  if(editingId)await updateDoc(doc(db,'voters',editingId),data);else{data.createdAt=serverTimestamp();data.createdBy=currentUser.uid;await addDoc(collection(db,'voters'),data)}
+  clearForm();await loadData();msg('formMsg','তথ্য সফলভাবে সংরক্ষিত হয়েছে।','ok');
+ }catch(err){msg('formMsg','সংরক্ষণ হয়নি: '+err.message,'dangerText')}finally{btn.disabled=false}
+};
+$('search').oninput=renderList;$('wardFilter').onchange=renderList;$('genderFilter').onchange=renderList;
+$('exportBtn').onclick=()=>{const rows=[['ওয়ার্ড','বাড়ি/বংশ','হোল্ডিং','ভোটার নম্বর','ক্রমিক','নাম','পিতা/স্বামী','লিঙ্গ','মোবাইল','NID','মন্তব্য'],...visibleVoters().map(v=>[v.ward,v.family,v.holding,v.voterNo,v.serial,v.name,v.guardian,v.gender,v.phone,v.nid,v.comments])];const csv=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='darul-aman-voter-list.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const txt=(await f.text()).replace(/^\ufeff/,'');const lines=txt.split(/\r?\n/).filter(Boolean);const parse=line=>{let out=[],s='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'&&q){s+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){out.push(s);s=''}else s+=c}out.push(s);return out};const data=lines.slice(1).map(parse).filter(r=>r[5]&&r[0]).map(r=>({ward:r[0],family:r[1]||'',holding:r[2]||'',voterNo:r[3]||'',serial:r[4]||'',name:r[5],guardian:r[6]||'',gender:r[7]||'',phone:r[8]||'',nid:r[9]||'',comments:r[10]||'',createdAt:serverTimestamp(),createdBy:currentUser.uid}));if(!data.length)return msg('listMsg','CSV-তে আমদানির উপযোগী তথ্য নেই।','dangerText');if(data.some(v=>!wards.includes(String(v.ward))))return msg('listMsg','CSV-তে ১–৯ এর বাইরে ওয়ার্ড নম্বর আছে।','dangerText');if(data.some(v=>!canUseWard(v.ward)))return msg('listMsg','CSV-তে লক করা ওয়ার্ডের তথ্য আছে।','dangerText');if(confirm(`${bn(data.length)}টি ভোটার আমদানি করবেন? আগে CSV-র তথ্য যাচাই করুন।`)){for(const v of data)await addDoc(collection(db,'voters'),v);await loadData();msg('listMsg',`${bn(data.length)}টি তথ্য আমদানি হয়েছে।`,'ok')}}catch(err){msg('listMsg','CSV আমদানি ব্যর্থ: '+err.message,'dangerText')}e.target.value=''};
+function renderSmsOptions(){const a=visibleVoters();$('smsVoter').innerHTML=a.map(v=>`<option value="${esc(v.id)}">${esc(v.name)} · ${esc(v.phone||'নম্বর নেই')} · ওয়ার্ড ${bn(v.ward)}</option>`).join('')}
+$('smsTarget').onchange=()=>{$('smsWardWrap').classList.toggle('hidden',$('smsTarget').value!=='ward');$('smsVoterWrap').classList.toggle('hidden',$('smsTarget').value!=='one')};
+$('smsOpen').onclick=()=>{const mode=$('smsTarget').value,body=$('smsMessage').value.trim();if(!body)return msg('smsMsg','আগে SMS বার্তা লিখুন।','dangerText');let a=visibleVoters();if(mode==='ward')a=a.filter(v=>String(v.ward)===$('smsWard').value);if(mode==='one')a=a.filter(v=>v.id===$('smsVoter').value);const nums=a.map(v=>v.phone).filter(Boolean);if(!nums.length)return msg('smsMsg','নির্বাচিত ভোটারের মোবাইল নম্বর নেই।','dangerText');if(mode!=='one'&&nums.length>1&&!confirm(`${bn(nums.length)} জনের নম্বর SMS অ্যাপে দেওয়া হবে। চালাবেন?`))return;location.href='sms:'+encodeURIComponent(mode==='one'?nums[0]:nums.join(','))+'?body='+encodeURIComponent(body);msg('smsMsg','SMS অ্যাপ খুললে প্রাপক ও বার্তা যাচাই করে Send চাপুন।')};
+function renderAdmin(){
+ $('userRows').innerHTML=users.map(u=>`<tr><td>${esc(u.name||'')}</td><td>${esc(u.email||'')}</td><td>${u.role==='admin'?'অ্যাডমিন':'ব্যবহারকারী'}</td><td>${u.active===true?'<span class="ok">চালু</span>':'<span class="dangerText">বন্ধ</span>'}</td><td>${u.role==='admin'?'—':`<button class="${u.active===true?'danger':'secondary'}" onclick="toggleUser('${esc(u.id)}',${u.active===true?'false':'true'})">${u.active===true?'বন্ধ করুন':'চালু করুন'}</button>`}</td></tr>`).join('')||'<tr><td colspan="5">কোনো ব্যবহারকারী নেই</td></tr>';
+ $('wardControls').innerHTML=wards.map(w=>`<div class="wardbox"><b>ওয়ার্ড ${bn(w)}</b><p class="muted">${wardStates[w]==='hidden'?'লক করা':'চালু'}</p><button class="${wardStates[w]==='hidden'?'secondary':'danger'}" onclick="toggleWard('${w}')">${wardStates[w]==='hidden'?'চালু করুন':'লক করুন'}</button></div>`).join('');
+ $('pauseStatus').textContent=appPaused?'অ্যাপ বর্তমানে বিরতিতে আছে।':'অ্যাপ চালু আছে।';$('pauseBtn').disabled=appPaused;$('resumeBtn').disabled=!appPaused;
+}
+window.toggleUser=async(uid,active)=>{try{await updateDoc(doc(db,'users',uid),{active});await loadData()}catch(e){alert('ব্যবহারকারীর অবস্থা বদলানো যায়নি: '+e.message)}};
+window.toggleWard=async w=>{const state=wardStates[w]==='hidden'?'visible':'hidden';try{await setDoc(doc(db,'wardSettings',w),{state,updatedAt:serverTimestamp()},{merge:true});await loadData()}catch(e){alert('ওয়ার্ড পরিবর্তন হয়নি: '+e.message)}};
+$('pauseBtn').onclick=()=>setPause(true);$('resumeBtn').onclick=()=>setPause(false);
+async function setPause(paused){try{await setDoc(doc(db,'appSettings','main'),{paused,updatedAt:serverTimestamp()},{merge:true});await loadData()}catch(e){alert('অ্যাপ সেটিং পরিবর্তন হয়নি: '+e.message)}}
+$('createUserBtn').onclick=async()=>{const name=$('newUserName').value.trim(),email=$('newUserEmail').value.trim(),password=$('newUserPassword').value;if(users.length>=20)return msg('userMsg','সর্বোচ্চ ২০টি অ্যাকাউন্টের সীমা পূর্ণ হয়েছে।','dangerText');if(!email||password.length<6)return msg('userMsg','ইমেইল ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।','dangerText');const btn=$('createUserBtn');btn.disabled=true;let secondary;try{secondary=initializeApp(firebaseConfig,'secondary-'+Date.now());const sa=getAuth(secondary),cred=await createUserWithEmailAndPassword(sa,email,password);await setDoc(doc(db,'users',cred.user.uid),{name,email,role:'user',active:true,createdAt:serverTimestamp()});await signOut(sa);await deleteApp(secondary);secondary=null;await loadData();$('newUserName').value='';$('newUserEmail').value='';$('newUserPassword').value='';msg('userMsg','ব্যবহারকারী তৈরি হয়েছে। অস্থায়ী পাসওয়ার্ড নিরাপদে জানিয়ে দিন।','ok')}catch(e){if(secondary){try{await deleteApp(secondary)}catch(_){}}msg('userMsg','তৈরি হয়নি: '+e.message,'dangerText')}finally{btn.disabled=false}};
+$('loginBtn').onclick=async()=>{msg('loginMsg','লগইন হচ্ছে...');try{await signInWithEmailAndPassword(auth,$('loginEmail').value.trim(),$('loginPassword').value)}catch(e){msg('loginMsg','লগইন হয়নি: '+e.message,'dangerText')}};
+$('logoutBtn').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{if(!user){currentUser=null;$('app').classList.add('hidden');$('loginPanel').classList.remove('hidden');return}try{const us=await getDoc(doc(db,'users',user.uid));if(!us.exists()||us.data().active!==true){await signOut(auth);return msg('loginMsg','এই অ্যাকাউন্টটি সক্রিয় নয় বা অনুমোদিত নয়।','dangerText')}currentUser=user;isAdmin=us.data().role==='admin';const ss=await getDoc(doc(db,'appSettings','main'));appPaused=ss.exists()&&ss.data().paused===true;if(appPaused&&!isAdmin){await signOut(auth);return msg('loginMsg','অ্যাডমিন সাময়িকভাবে অ্যাপ বিরতিতে রেখেছেন।','dangerText')}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');document.querySelectorAll('.adminOnly').forEach(el=>el.classList.toggle('hidden',!isAdmin));await loadData();showTab('entry')}catch(e){msg('loginMsg','অ্যাপ খুলতে সমস্যা: '+e.message,'dangerText')}});
+</script>
+</body>
+</html>
