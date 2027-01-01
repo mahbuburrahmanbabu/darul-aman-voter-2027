@@ -161,15 +161,74 @@ async function loadData(){
 }
 function renderAll(){refreshStats();renderList();renderSmsOptions();if(isAdmin)renderAdmin()}
 function renderList(){
- const q=$('search').value.trim().toLowerCase(),w=$('wardFilter').value,g=$('genderFilter').value,r=$('residenceFilter').value,p=$('professionFilter').value,h=$('holdingFilter').value.trim().toLowerCase(),house=$('houseFilter').value.trim().toLowerCase();
- const arr=visibleVoters().filter(v=>(!w||String(v.ward)===w)&&(!g||v.gender===g)&&(!r||v.residence===r)&&(!p||v.profession===p)&&(!h||String(v.holding||'').toLowerCase()===h)&&(!house||String(v.houseName||'').toLowerCase().includes(house))&&(!q||[v.name,v.guardian,v.voterNo,v.phone,v.nid,v.holding,v.houseName,v.serial,v.profession,v.residence].some(x=>String(x||'').toLowerCase().includes(q)))).sort((a,b)=>Number(a.ward)-Number(b.ward)||String(a.holding||'').localeCompare(String(b.holding||''),'bn',{numeric:true})||Number(a.serial)-Number(b.serial));
- $('voterRows').innerHTML=arr.map(v=>`<tr><td>${v.photoUrl?`<img class="photo" src="${esc(v.photoUrl)}" alt="ছবি">`:'—'}</td><td>${esc(v.ward)}</td><td>${esc(v.holding)}</td><td>${esc(v.houseName||'—')}</td><td>${esc(v.serial)}</td><td><b>${esc(v.name)}</b><br><span class="muted">${esc(v.guardian||'')}</span></td><td>${esc(v.voterNo)}</td><td>${esc(v.phone)}</td><td>${esc(v.gender)}</td><td>${esc(v.profession||'—')}</td><td>${esc(v.residence||'—')}</td><td><button class="secondary" onclick="editVoter('${esc(v.id)}')">সংশোধন</button> <button class="danger" onclick="removeVoter('${esc(v.id)}')">মুছুন</button></td></tr>`).join('')||'<tr><td colspan="12">কোনো ভোটার পাওয়া যায়নি</td></tr>';
- $('wardStats').textContent=wards.map(x=>{const a=visibleVoters().filter(v=>String(v.ward)===x);return `ওয়ার্ড ${bn(x)}: ${bn(a.length)} জন (পুরুষ ${bn(a.filter(v=>v.gender==='পুরুষ').length)}, মহিলা ${bn(a.filter(v=>v.gender==='মহিলা').length)})`}).join(' · ');
-}
-function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ const q=$('search').value.trim().toLowerCase();
+ const w=$('wardFilter').value,g=$('genderFilter').value;
+ const r=$('residenceFilter').value,p=$('professionFilter').value;
+ const h=$('holdingFilter').value.trim().toLowerCase();
+ const house=$('houseFilter').value.trim().toLowerCase();
+
+ // পুরোনো ও নতুন Firebase ফিল্ড একসঙ্গে পড়বে
+ const familyName=v=>String(v.houseName||v.family||'').trim();
+
+ const all=visibleVoters();
+
+ const arr=all.filter(v=>
+ (!w||String(v.ward)===w)&&
+ (!g||v.gender===g)&&
+ (!r||v.residence===r)&&
+ (!p||v.profession===p)&&
+ (!h||String(v.holding||'').toLowerCase()===h)&&
+ (!house||familyName(v).toLowerCase().includes(house))&&
+ (!q||[v.name,v.guardian,v.voterNo,v.phone,v.nid,
+ v.holding,familyName(v),v.serial,v.profession,v.residence]
+ .some(x=>String(x||'').toLowerCase().includes(q)))
+ ).sort((a,b)=>
+ Number(a.ward)-Number(b.ward)||
+ String(a.holding||'').localeCompare(String(b.holding||''),'bn',{numeric:true})||
+ Number(a.serial)-Number(b.serial)
+ );
+
+ $('voterRows').innerHTML=arr.map(v=>`
+ <tr>
+ <td>${v.photoUrl?<img class="photo" src="${esc(v.photoUrl)}" alt="ছবি">:'—'}</td>
+ <td>${esc(v.ward)}</td>
+ <td>${esc(v.holding)}</td>
+ <td>${esc(familyName(v)||'—')}</td>
+ <td>${esc(v.serial)}</td>
+ <td><b>${esc(v.name)}</b><br><span class="muted">${esc(v.guardian||'')}</span></td>
+ <td>${esc(v.voterNo)}</td>
+ <td>${esc(v.phone)}</td>
+ <td>${esc(v.gender)}</td>
+ <td>${esc(v.profession||'—')}</td>
+ <td>${esc(v.residence||'—')}</td>
+ <td><button class="secondary" onclick="editVoter('${esc(v.id)}')">সংশোধন</button>
+ <button class="danger" onclick="removeVoter('${esc(v.id)}')">মুছুন</button></td>
+ </tr>`).join('')||'<tr><td colspan="12">কোনো ভোটার পাওয়া যায়নি</td></tr>';
+
+ // বংশ অনুযায়ী মোট ভোটার গণনা
+ const familyCounts={};
+ all.forEach(v=>{
+ const n=familyName(v);
+ if(n) familyCounts[n]=(familyCounts[n]||0)+1;
+ });
+
+ const familySummary=Object.entries(familyCounts)
+ .sort((a,b)=>a[0].localeCompare(b[0],'bn'))
+ .map(([n,c])=>${n}: ${bn(c)} জন)
+ .join(' · ');
+
+ $('wardStats').innerHTML=
+ wards.map(x=>{
+ const a=all.filter(v=>String(v.ward)===x);
+ return ওয়ার্ড ${bn(x)}: ${bn(a.length)} জন (পুরুষ ${bn(a.filter(v=>v.gender==='পুরুষ').length)}, মহিলা ${bn(a.filter(v=>v.gender==='মহিলা').length)});
+ }).join(' · ') +
+ '<br><br><b>বংশ / বাড়ি অনুযায়ী মোট ভোটার:</b><br>' +
+ (familySummary||'কোনো বংশের নাম পাওয়া যায়নি');
+}{return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 window.editVoter=id=>{const v=voters.find(x=>x.id===id);if(!v)return;if(!canUseWard(v.ward))return alert('এই ওয়ার্ডটি অ্যাডমিন লক করেছেন।');editingId=id;['ward','holding','houseName','voterNo','serial','name','guardian','gender','phone','nid','profession','residence','comments'].forEach(k=>$(k).value=v[k]??'');editingPhotoUrl=v.photoUrl||'';selectedPhoto=null;if(editingPhotoUrl){$('photoPreview').src=editingPhotoUrl;$('photoPreviewWrap').classList.remove('hidden')}else $('photoPreviewWrap').classList.add('hidden');$('formTitle').textContent='ভোটার তথ্য সংশোধন';$('saveBtn').textContent='পরিবর্তন সংরক্ষণ';showTab('entry');window.scrollTo({top:0,behavior:'smooth'})};
 window.removeVoter=async id=>{const v=voters.find(x=>x.id===id);if(!v)return;if(!canUseWard(v.ward))return alert('এই ওয়ার্ডটি লক করা আছে।');if(!confirm('এই ভোটারের তথ্য স্থায়ীভাবে মুছে ফেলবেন?'))return;try{await deleteDoc(doc(db,'voters',id));if(v.photoPath){try{await deleteObject(ref(storage,v.photoPath))}catch(_){}}await loadData()}catch(e){alert('মুছতে সমস্যা: '+e.message)}};
-$('voterForm').onsubmit=async e=>{e.preventDefault();const btn=$('saveBtn');const data={ward:$('ward').value,holding:$('holding').value.trim(),houseName:$('houseName').value.trim(),voterNo:$('voterNo').value.trim(),serial:$('serial').value.trim(),name:$('name').value.trim(),guardian:$('guardian').value.trim(),gender:$('gender').value,phone:$('phone').value.trim(),nid:$('nid').value.trim(),profession:$('profession').value,residence:$('residence').value,comments:$('comments').value.trim(),updatedAt:serverTimestamp()};
+$('voterForm').onsubmit=async e=>{e.preventDefault();const btn=$('saveBtn');const data={ward:$('ward').value,holding:$('holding').value.trim(),houseName:$('houseName').value.trim(),
+family:$('houseName').value.trim(),voterNo:$('voterNo').value.trim(),serial:$('serial').value.trim(),name:$('name').value.trim(),guardian:$('guardian').value.trim(),gender:$('gender').value,phone:$('phone').value.trim(),nid:$('nid').value.trim(),profession:$('profession').value,residence:$('residence').value,comments:$('comments').value.trim(),updatedAt:serverTimestamp()};
  if(!data.ward||!data.holding||!data.voterNo||!data.serial||!data.name||!data.gender)return msg('formMsg','তারকাচিহ্নিত ঘর পূরণ করুন।','dangerText');
  if(!canUseWard(data.ward))return msg('formMsg','এই ওয়ার্ডটি অ্যাডমিন লক করেছেন।','dangerText');
  btn.disabled=true;
